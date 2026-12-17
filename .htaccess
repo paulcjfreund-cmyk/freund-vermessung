@@ -1,0 +1,60 @@
+# Freund Vermessung: Einstellungen für den Webserver bei STRATO (Apache)
+# Stand: Dezember 2026
+#
+# Diese Datei liegt im Hauptordner des Webspace (htdocs), neben index.html.
+# Den Dateinamen nicht ändern: Er beginnt mit einem Punkt und heißt genau ".htaccess".
+# Die Umleitung von http auf https macht STRATO selbst ("SSL erzwingen" im Kunden-Login).
+
+# Startseite ist die neue index.html (nicht eine alte index.htm)
+DirectoryIndex index.html
+
+# Dateitypen, die ältere Server manchmal nicht kennen
+AddType image/webp .webp
+AddType font/woff2 .woff2
+AddType image/svg+xml .svg
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # 1. Alle anderen Adressen auf https://www.freund-vermessung.de umleiten
+  #    (ohne www, Zusatzdomains, technische STRATO-Adresse)
+  RewriteCond %{HTTP_HOST} !^www\.freund-vermessung\.de$ [NC]
+  RewriteRule ^(.*)$ https://www.freund-vermessung.de/$1 [R=301,L]
+
+  # 2. Alte Seiten von 2016 (Dateien wie 1178753.htm) auf die neue Seite umleiten
+  RewriteRule ^1852778\.htm$ https://www.freund-vermessung.de/#impressum [R=301,L,NE,NC]
+  RewriteRule ^[0-9]+\.htm$ https://www.freund-vermessung.de/ [R=301,L,NC]
+  RewriteCond %{THE_REQUEST} \s/+index\.htm[\s?] [NC]
+  RewriteRule ^ https://www.freund-vermessung.de/ [R=301,L]
+
+  # 3. Alte PDFs aus dem Hauptordner
+  RewriteRule ^Checkliste_Bau\.pdf$ https://www.freund-vermessung.de/downloads/Checkliste_Bau.pdf [R=301,L,NC]
+  RewriteRule ^Nachbarrecht\.pdf$ https://justizministerium.hessen.de/sites/justizministerium.hessen.de/files/2021-08/nachbarrecht.pdf [R=301,L,NC]
+  RewriteRule ^Bauantrag-Kassel\.pdf$ https://www.freund-vermessung.de/#infomaterial [R=301,L,NE,NC]
+</IfModule>
+
+# Sicherheit
+<IfModule mod_headers.c>
+  Header always set Strict-Transport-Security "max-age=31536000"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+</IfModule>
+
+# Schneller laden: Texte komprimieren
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/plain text/css text/xml application/javascript application/xml image/svg+xml
+</IfModule>
+
+# Schneller laden: Bilder, Schrift und PDFs im Browser zwischenspeichern
+# Wird ein Bild durch ein neues mit gleichem Namen ersetzt, sehen Besucher es spätestens nach einer Woche.
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType text/html "access plus 0 seconds"
+  ExpiresByType image/webp "access plus 7 days"
+  ExpiresByType image/png "access plus 7 days"
+  ExpiresByType image/svg+xml "access plus 7 days"
+  ExpiresByType application/pdf "access plus 7 days"
+  ExpiresByType font/woff2 "access plus 1 year"
+</IfModule>
